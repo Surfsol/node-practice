@@ -1,0 +1,3 @@
+2026-09-28T18:20:01.102Z INFO  server listening on port 3000
+2026-09-28T18:20:14.441Z INFO  GET /health 200
+2026-09-28T18:21:02.883Z ERROR POST /orders failed: unexpected token
