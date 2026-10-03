@@ -1,5 +1,5 @@
 export interface UserProps {
-    user_name: string;
+    username: string;
     email: string;
     password: string;
     city: string | undefined;
