@@ -37,7 +37,8 @@ const validateUser = (user_name, email, password, city = undefined, state = unde
 export function register(req, res) {
   const registerUser = async () => {
     try {
-      const { user_name, email, password, city, state } = req.body;
+      let { user_name, email, password, city, state } = req.body;
+      console.log({user_name, email, password})
 
       if (!user_name || !email || !password) {
         return res.status(400).json({
@@ -60,6 +61,7 @@ export function register(req, res) {
       const hashedPassword = await bcrypt.hash(password, 10);
       const query = `INSERT INTO users (username, password, email, city, state) VALUES ($1, $2, $3, $4, $5)`;
       const values = [user_name, hashedPassword, email, city ?? null, state ?? null];
+      console.log({query, values})
       const result = await db.query(query, values);
 
       if (result.rowCount === 0) {
