@@ -107,18 +107,22 @@ async function processUsers(users) {
 
   console.log("Finished");
 }
-const list = new Array(1000).fill("user");
+const list = new Array(10).fill("user");
 
 //processUsers(list);
 
 const saveManyUsers = async (users, limit) => {
   const resultArr = new Array(users.length);
   let num = users.length - 1;
+  const useIterator = users.entries();
+  console.log({ useIterator });
   const worker = async () => {
-    while (num >= 0) {
-      let user = users[num];
-      let id = num;
-      num = num - 1;
+    //while (num >= 0) {
+    for (const [id, user] of useIterator) {
+      console.log({ id, user });
+      // let id = num;
+      // num = num - 1;
+      // let user = users[id];
       try {
         const res = await saveUser(user);
         resultArr[id] = res;
@@ -127,19 +131,18 @@ const saveManyUsers = async (users, limit) => {
       }
     }
   };
-
-  const workers = new Array(limit).fill(null).map(() => worker());
+  // concurrent async workers
+  const pool = Math.min(limit, users.length);
+  const workers = new Array(pool).fill(null).map(() => worker());
   await Promise.all(workers);
   console.log(resultArr.length);
   console.log("completed 2");
   return resultArr;
 };
 
-// saveManyUsers(list).then((res)=>(
-//   console.log({res})
-// )).catch((err)=>(
-//   console.log({err})
-// ))
+saveManyUsers(list, 3)
+  .then((res) => console.log({ res }))
+  .catch((err) => console.log({ err }));
 
 let balance = 100;
 
@@ -297,62 +300,138 @@ processPayment2([
     console.log({ err });
   });
 
-app.use((err, req, res, next) => {
-  console.error("ALERT - Application Error:", err.message);
+// app.use((err, req, res, next) => {
+//   console.error("ALERT - Application Error:", err.message);
 
-  // Check for common database connection issues
-  if (err.code === "ECONNREFUSED" || err.code === "ETIMEDOUT") {
-    return res.status(500).json({
-      error: "Database temporary unavailable. Please try again later.",
+//   // Check for common database connection issues
+//   if (err.code === "ECONNREFUSED" || err.code === "ETIMEDOUT") {
+//     return res.status(500).json({
+//       error: "Database temporary unavailable. Please try again later.",
+//     });
+//   }
+
+//   // Fallback for other unexpected 500 errors
+//   res.status(500).json({ error: "Internal Server Error" });
+// });
+
+// app.get("/users/:id", async (req, res, next) => {
+//   const userId = req.params.id;
+//   if (!userId) {
+//     // if userID not found
+//     return res
+//       .status(400)
+//       .json({ ok: false, message: "must include a user Id" });
+//   }
+
+//   // 1. Get the Authorization header from the request
+//   const authHeader = req.headers["authorization"];
+
+//   // 2. Parse out the token (The header looks like: "Bearer <token_string>")
+//   // If the header doesn't exist, authHeader && authHeader.split(' ')[1] returns undefined
+//   const token = authHeader && authHeader.split(" ")[1];
+
+//   // If no token is provided, return a 401 Unauthorized error
+//   if (!token) {
+//     return res.status(401).json({ error: "Access denied. No token provided." });
+//   }
+
+//   try {
+//     // combine query
+//     const query = `SELECT u.id AS user_id, u.name, u.email, o.id AS order_id, o.total, o.created_at FROM users u LEFT JOIN orders o ON u.id = o.user_id WHERE u.id = $1`;
+//     const values = [userId];
+//     const rows = await db.query(query, values);
+
+//     if (rows.length === 0) {
+//       // if user does not exist
+//       return res.status(200).json({ ok: true, message: "User does not exist" });
+//     }
+
+//     const user = {
+//       id: rows[0].user_id,
+//       name: rows[0].name,
+//       orders: rows[0].order_id
+//         ? rows.map((r) => ({ id: r.order_id, total: r.total }))
+//         : [],
+//     };
+
+//     res.status(200).json({ ok: true, user: user });
+//   } catch (error) {
+//     next(error); //pass error to next middleware
+//   }
+// });
+
+const sendEmail = async (req, res) => {
+  const token = req.headers.authorization;
+  const isAuth = authorized(token);
+  if (!isAuth) {
+    return res
+      .status(403)
+      .json({ ok: false, message: "Request is from an unauthorized user." });
+  }
+  let { to, subject, body } = req.body;
+  if ((!to || !subject || !body)) {
+    return res.status(400).json({
+      ok: false,
+      message: "Sender, subject and email content are required.",
+    });
+  }
+  //validate
+  const isEmailAddress = emailAddress(to);
+  if (!isEmailAddress) {
+    return res.status(400).json({
+      ok: false,
+      message: "Proper email address required",
     });
   }
 
-  // Fallback for other unexpected 500 errors
-  res.status(500).json({ error: "Internal Server Error" });
-});
-
-app.get("/users/:id", async (req, res, next) => {
-  const userId = req.params.id;
-  if (!userId) {
-    // if userID not found
-    return res
-      .status(400)
-      .json({ ok: false, message: "must include a user Id" });
-  }
-
-  // 1. Get the Authorization header from the request
-  const authHeader = req.headers["authorization"];
-
-  // 2. Parse out the token (The header looks like: "Bearer <token_string>")
-  // If the header doesn't exist, authHeader && authHeader.split(' ')[1] returns undefined
-  const token = authHeader && authHeader.split(" ")[1];
-
-  // If no token is provided, return a 401 Unauthorized error
-  if (!token) {
-    return res.status(401).json({ error: "Access denied. No token provided." });
-  }
-
+  const sendto = to.trim();
+  subject = subject.trim();
+  body = body.trim();
+  
+  const date = Date.now();
+  const emailId = `${sendto}-${subject}`
+  const status = "processing";
+  const query =
+    "INSERT INTO emails (emailId, date, sendto, subject, body, status)Values($1, $2, $3, $4, $5) ON CONFLICT (emailID) DO NOTHING RETURNING date, status";
+  const values = [emailId, date, sendto, subject, body, status];
   try {
-    // combine query
-    const query = `SELECT u.id AS user_id, u.name, u.email, o.id AS order_id, o.total, o.created_at FROM users u LEFT JOIN orders o ON u.id = o.user_id WHERE u.id = $1`;
-    const values = [userId];
-    const rows = await db.query(query, values);
-
-    if (rows.length === 0) {
-      // if user does not exist
-      return res.status(200).json({ ok: true, message: "User does not exist" });
+    const upload = await db.query(query, values);
+    if(upload.rows[0].date !== date){
+      return res.status(400).json({ok: false, message: `Request already received, status ${upload.rows[0].status}`})
     }
-
-    const user = {
-      id: rows[0].user_id,
-      name: rows[0].name,
-      orders: rows[0].order_id
-        ? rows.map((r) => ({ id: r.order_id, total: r.total }))
-        : [],
-    };
-
-    res.status(200).json({ ok: true, user: user });
+    if (upload.rows[0].date) { 
+      try {
+        const thirdEmail = await fetch("http:thirdpartyeamil.com/send", {
+          method: POST, 
+          content: "application/json",
+          headers: {authorization: token},
+          body: body,  
+        }); 
+        if(thirdEmail.ok){
+          const updateStatus = "Update email SET status = $2 where emailId = $1"
+          const updateValues = [emailId, "sent"]
+          const confirmSent = await db.query(updateStatus, updateValues)
+          if (confirmSent.ok){
+            return res.status(200).json({ok:true, message:"email sent"})
+          }
+        }
+      } catch (error) {
+        try{
+          const confirmSent = await db.query(updateStatus, updateValues)
+          if (confirmSent.ok){
+            return res.status(200).json({ok:true, message:"email sent"})
+          }
+        } catch(err){
+          return res.status(200).json({ok:true, message:"email sent, HOWEVER, database fail to update status to sent."})
+        }
+      }
+    }
   } catch (error) {
-    next(error); //pass error to next middleware
+    if (error.response && error.response.status === 404) {
+      resultArr[id] = {
+        status: "failed",
+        reason: "User not found (404)"
+      };
+    }
   }
-});
+};
