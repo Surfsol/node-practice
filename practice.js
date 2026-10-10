@@ -57,16 +57,16 @@ async function runTasks(tasks, limit) {
 
   const pool = Math.min(limit, tasks.length);
   let workers = new Array(pool).fill(null).map(() => worker());
-  console.log({ workers });
+  console.log('mmmmmmmmmmmmmmmmmm',{ workers });
 
   await Promise.all(workers);
 
   return results;
 }
 
-// runTasks(tasks, 2).then((finalResults) => {
-//   console.log("Done running everything:", finalResults);
-// });
+runTasks(tasks, 2).then((finalResults) => {
+  console.log("Done running everything:", finalResults);
+});
 
 // console.log("1");
 
@@ -685,3 +685,19 @@ transfer("AccountA", "AccountB", 100, "00203023lkas")
 
 // 3. Is a transaction alone enough to prevent two simultaneous requests from spending the same money?
 // not in the original, but in the update it will lock the from account until the transacation is complete
+
+export async function retry(task, attempts, delayMs) {
+  let error;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const value = await task();
+      return { ok: true, value };
+    } catch (err) {
+      error = err;
+      if (i < attempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+  return { ok: false, error };
+}
