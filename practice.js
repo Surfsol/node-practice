@@ -701,3 +701,47 @@ export async function retry(task, attempts, delayMs) {
   }
   return { ok: false, error };
 }
+import jwt from 'jsonwebtoken'
+const cache = new Map();
+const requestHistory = [];
+
+app.get("/products/:id", async (req, res, next) => {
+  // ensure productID and userAgent included in request 
+  const productId = req.params.id;
+
+  if (!productId){
+    return res.status(400).json({ok:false , message: 'missing product id'})
+  }
+  // verify userAgent
+  const JWT_SECRET = process.env.JWT_SECRET
+  const authHeader = req.headers.authorization
+  const token = authHeader && authHeader.split(' ')[1]
+  if(!token){
+    return res.status(400).json({ok:false , message: 'no token found'})
+  }
+  try{
+    const verifiedUser = jwt.verify(token, JWT_SECRET)
+  } catch(error){
+    return res.status(403).json({ message: "Invalid or expired token." });
+  }
+
+  try {
+    // check cache 
+    if (cache.productId){
+      return res.status(200).json({ok: true, product: cache.productId})
+    }
+    // if not in cache, request
+    const product = await db.products.findById(productId);
+    // if found, confirm within size limit, set time to live
+    const cacheSetter = validateCache(product, Date.now())
+    if(cacheSetter) cache.set(productId, product);
+    // record request history in db
+    const recordReq = await db.request.saveData({productId, timestamp: Date.now(),
+      userAgent: userAgent})
+    
+
+    return res.status(200).json(product);
+  } catch (err) {
+    next(err);
+  }
+});
