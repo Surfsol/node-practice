@@ -149,6 +149,43 @@ export async function retry(task, attempts, delayMs) {
   }
 }
 
+/**
+ * Codility-style Node.js task: stop waiting for a job after a deadline.
+ *
+ * Implement withTimeout. Do not change the checks at the bottom.
+ *
+ * You are given:
+ *   task — a function. It takes no arguments and returns a Promise.
+ *          Calling it starts the job.
+ *   ms   — a positive number. This is how long you wait, in milliseconds.
+ *
+ * Return a Promise that always fulfills:
+ *   { ok: true, value }          when the job fulfills before ms
+ *                                value is that result, even when it is 0
+ *   { ok: false, error }         when the job rejects before ms
+ *                                error is that rejection, unchanged
+ *   { ok: false, error: "timeout" }
+ *                                when the job is still pending at ms
+ *                                error is the string "timeout"
+ *
+ * Rules:
+ * - Call task once. A timeout does not start a second call.
+ * - A timeout stops waiting. It does not cancel the original job.
+ * - A rejection is not a timeout. Keep that rejection reason.
+ * - withTimeout itself must not reject.
+ *
+ * Example:
+ *   await withTimeout(() => delay(20, 0), 50);
+ *   // { ok: true, value: 0 }
+ *
+ *   await withTimeout(() => delay(100, "late"), 30);
+ *   // { ok: false, error: "timeout" }
+ */
+
+export async function withTimeout(task, ms) {
+  throw new Error("implement withTimeout");
+}
+
 // --- checks (node codility.js) ---
 
 async function check() {
@@ -203,6 +240,7 @@ async function check() {
   );
 
   await checkRetry();
+  await checkTimeout();
 
   console.log("all checks passed");
 }
@@ -264,6 +302,35 @@ async function checkRetry() {
   assert.deepEqual(single, { ok: false, error: only });
   assert.equal(singleCalls, 1, "attempts 1 calls task once");
   assert.ok(Date.now() - started < 200, "attempts 1 does not wait");
+}
+
+async function checkTimeout() {
+  let calls = 0;
+  const zero = await withTimeout(() => {
+    calls += 1;
+    return Promise.resolve(0);
+  }, 50);
+  assert.deepEqual(zero, { ok: true, value: 0 });
+  assert.equal(calls, 1, "a fast success calls task once");
+
+  const reason = new Error("nope");
+  const rejected = await withTimeout(() => Promise.reject(reason), 100);
+  assert.deepEqual(rejected, { ok: false, error: reason });
+
+  let finished = false;
+  let slowCalls = 0;
+  const timedOut = await withTimeout(() => {
+    slowCalls += 1;
+    return delay(80, "late").then((value) => {
+      finished = true;
+      return value;
+    });
+  }, 30);
+  assert.deepEqual(timedOut, { ok: false, error: "timeout" });
+  assert.equal(slowCalls, 1, "a timeout does not start a second call");
+  assert.equal(finished, false, "give up waiting before the job finishes");
+  await delay(70, null);
+  assert.equal(finished, true, "the original job is still running");
 }
 
 const isMain =
