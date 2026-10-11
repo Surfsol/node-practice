@@ -183,7 +183,17 @@ export async function retry(task, attempts, delayMs) {
  */
 
 export async function withTimeout(task, ms) {
-  throw new Error("implement withTimeout");
+  //throw new Error("implement withTimeout");
+  try{
+    const result = await Promise.race([task(), new Promise((resolve)=>setTimeout(()=> resolve("timeout"), ms))])
+    if (result === "timeout"){
+        return { ok: false, error: result }
+    } else {
+        return { ok: true, value: result }
+    }
+  } catch(error){
+    return { ok: false, error }   
+  }
 }
 
 // --- checks (node codility.js) ---
