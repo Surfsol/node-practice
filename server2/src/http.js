@@ -1,0 +1,31 @@
+export function send(res, status, body) {
+  let payload = JSON.stringify(body);
+  console.log({payload, body})
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+  });
+  res.end(payload);
+  //console.log({res})
+}
+
+export function readJson(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (raw.trim() === "") {
+        reject(Object.assign(new Error("invalid json"), { code: "INVALID_JSON" }));
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(Object.assign(new Error("invalid json"), { code: "INVALID_JSON" }));
+      }
+    });
+    req.on("error", () => {
+      reject(Object.assign(new Error("invalid json"), { code: "INVALID_JSON" }));
+    });
+  });
+}

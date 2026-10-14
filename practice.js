@@ -57,7 +57,7 @@ async function runTasks(tasks, limit) {
 
   const pool = Math.min(limit, tasks.length);
   let workers = new Array(pool).fill(null).map(() => worker());
-  console.log('mmmmmmmmmmmmmmmmmm',{ workers });
+ 
 
   await Promise.all(workers);
 
@@ -701,47 +701,128 @@ export async function retry(task, attempts, delayMs) {
   }
   return { ok: false, error };
 }
-import jwt from 'jsonwebtoken'
+import jwt from "jsonwebtoken";
 const cache = new Map();
 const requestHistory = [];
 
 app.get("/products/:id", async (req, res, next) => {
-  // ensure productID and userAgent included in request 
+  // ensure productID and userAgent included in request
   const productId = req.params.id;
 
-  if (!productId){
-    return res.status(400).json({ok:false , message: 'missing product id'})
+  if (!productId) {
+    return res.status(400).json({ ok: false, message: "missing product id" });
   }
   // verify userAgent
-  const JWT_SECRET = process.env.JWT_SECRET
-  const authHeader = req.headers.authorization
-  const token = authHeader && authHeader.split(' ')[1]
-  if(!token){
-    return res.status(400).json({ok:false , message: 'no token found'})
+  const JWT_SECRET = process.env.JWT_SECRET;
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(" ")[1];
+  if (!token) {
+    return res.status(400).json({ ok: false, message: "no token found" });
   }
-  try{
-    const verifiedUser = jwt.verify(token, JWT_SECRET)
-  } catch(error){
+  try {
+    const verifiedUser = jwt.verify(token, JWT_SECRET);
+  } catch (error) {
     return res.status(403).json({ message: "Invalid or expired token." });
   }
 
   try {
-    // check cache 
-    if (cache.productId){
-      return res.status(200).json({ok: true, product: cache.productId})
+    // check cache
+    if (cache.productId) {
+      return res.status(200).json({ ok: true, product: cache.productId });
     }
     // if not in cache, request
     const product = await db.products.findById(productId);
     // if found, confirm within size limit, set time to live
-    const cacheSetter = validateCache(product, Date.now())
-    if(cacheSetter) cache.set(productId, product);
+    const cacheSetter = validateCache(product, Date.now());
+    if (cacheSetter) cache.set(productId, product);
     // record request history in db
-    const recordReq = await db.request.saveData({productId, timestamp: Date.now(),
-      userAgent: userAgent})
-    
+    const recordReq = await db.request.saveData({
+      productId,
+      timestamp: Date.now(),
+      userAgent: userAgent,
+    });
 
     return res.status(200).json(product);
   } catch (err) {
     next(err);
   }
+});
+
+app.get("/reports/:id/download", async (req, res, next) => {
+  const batchsize = 1000;
+  let id = 0;
+  let hasmore = true;
+
+  while (hasmore) {
+    try {
+      const sql = "Select id, name, amount from reports Where id > $1 Order by id ASC limit $2"
+      const values = [id, batchsize]
+      const data = await db.query(sql, values);
+
+      if(data.rowCount === 0){
+        hasmore = false 
+        break; //exit while loop
+      }
+
+      id = data.rows[data.rowCount-1]['id']
+
+      const csv = data.rows
+        .map((row) => {
+          return `${row.id},${row.name},${row.amount}`;
+        })
+        .join("\n");
+
+      res.setHeader("Content-Type", "text/csv");
+      res.send(csv);
+    } catch (err) {
+      next(err);
+    }
+  }
+});
+
+
+async function multipleTry(){
+  try{
+     const res = await oneFun()
+     res.status(200).json({message: 'completed', data: res})
+  } catch(err){
+    res.status(500).json({message: err})
+  }
+
+  try{
+    const res = await twoFun()
+    res.status(200).json({message: 'completed two', data: two})
+ } catch(err){
+   res.status(500).json({message: err})
+ }
+
+
+}
+
+async function oneTry(){
+  try{
+     const res = await oneFun()
+     const two = await twoFun()
+
+     res.status(200).json({message: 'completed one and two', data: {one:res, two:two}})
+  } catch(err){
+    res.status(500).json({message: err})
+  }
+
+}
+
+app.get('/user', (req, res) => {
+  const controller = new AbortController();
+
+  // 🟢 SAFE: If controller.abort() is called, this listener is instantly destroyed
+  globalBus.on('user-updated', () => {
+    console.log('Triggered!');
+  }, { signal: controller.signal });
+
+  // If the user cancels or disconnects, trigger the abort controller
+  req.on('close', () => {
+    controller.abort(); 
+  });
+
+  res.send('Done');
 });
