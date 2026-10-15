@@ -57,7 +57,6 @@ async function runTasks(tasks, limit) {
 
   const pool = Math.min(limit, tasks.length);
   let workers = new Array(pool).fill(null).map(() => worker());
- 
 
   await Promise.all(workers);
 
@@ -755,16 +754,17 @@ app.get("/reports/:id/download", async (req, res, next) => {
 
   while (hasmore) {
     try {
-      const sql = "Select id, name, amount from reports Where id > $1 Order by id ASC limit $2"
-      const values = [id, batchsize]
+      const sql =
+        "Select id, name, amount from reports Where id > $1 Order by id ASC limit $2";
+      const values = [id, batchsize];
       const data = await db.query(sql, values);
 
-      if(data.rowCount === 0){
-        hasmore = false 
+      if (data.rowCount === 0) {
+        hasmore = false;
         break; //exit while loop
       }
 
-      id = data.rows[data.rowCount-1]['id']
+      id = data.rows[data.rowCount - 1]["id"];
 
       const csv = data.rows
         .map((row) => {
@@ -780,49 +780,108 @@ app.get("/reports/:id/download", async (req, res, next) => {
   }
 });
 
-
-async function multipleTry(){
-  try{
-     const res = await oneFun()
-     res.status(200).json({message: 'completed', data: res})
-  } catch(err){
-    res.status(500).json({message: err})
+async function multipleTry() {
+  try {
+    const res = await oneFun();
+    res.status(200).json({ message: "completed", data: res });
+  } catch (err) {
+    res.status(500).json({ message: err });
   }
 
-  try{
-    const res = await twoFun()
-    res.status(200).json({message: 'completed two', data: two})
- } catch(err){
-   res.status(500).json({message: err})
- }
-
-
-}
-
-async function oneTry(){
-  try{
-     const res = await oneFun()
-     const two = await twoFun()
-
-     res.status(200).json({message: 'completed one and two', data: {one:res, two:two}})
-  } catch(err){
-    res.status(500).json({message: err})
+  try {
+    const res = await twoFun();
+    res.status(200).json({ message: "completed two", data: two });
+  } catch (err) {
+    res.status(500).json({ message: err });
   }
-
 }
 
-app.get('/user', (req, res) => {
+async function oneTry() {
+  try {
+    const res = await oneFun();
+    const two = await twoFun();
+
+    res
+      .status(200)
+      .json({ message: "completed one and two", data: { one: res, two: two } });
+  } catch (err) {
+    res.status(500).json({ message: err });
+  }
+}
+
+app.get("/user", (req, res) => {
   const controller = new AbortController();
 
   // 🟢 SAFE: If controller.abort() is called, this listener is instantly destroyed
-  globalBus.on('user-updated', () => {
-    console.log('Triggered!');
-  }, { signal: controller.signal });
+  globalBus.on(
+    "user-updated",
+    () => {
+      console.log("Triggered!");
+    },
+    { signal: controller.signal },
+  );
 
   // If the user cancels or disconnects, trigger the abort controller
-  req.on('close', () => {
-    controller.abort(); 
+  req.on("close", () => {
+    controller.abort();
   });
 
-  res.send('Done');
+  res.send("Done");
 });
+
+const fs = require("fs");
+const db = require("./db-connection");
+
+// Express route handler to fetch user profile and logs
+exports.getUserDashboard = async (req, res) => {
+  try {
+    const userId = req.query.id;
+    if (!userId) {
+      return res.status(400).json({ message: "must include user id" });
+    }
+
+    // 1. Fetch user data from database
+    const sql = `SELECT * FROM users WHERE id = $1`;
+    const values = [userId];
+    const result = await db.query(sql, values);
+    const user = result.rows[0]
+
+
+    if (!user) {
+      return res.status(404).send("User not found");
+    }
+
+    // 2. Read localized system welcome message synchronously
+    // Assume file path depends on user language preference
+    const lang = req.query.lang || "en";
+    const welcomeMessage = fs.readFileSync(`./messages/${lang}.txt`, "utf8");
+
+    const logActivity = (userId) => {
+      return new Promise((resolve, reject) => {
+       fs.writeFile(
+          "./logs/activity.log",
+          `User ${userId} accessed dashboard\n`,
+          (err) => {
+            if (err) {
+              console.log("Failed to write log")
+            }
+          },
+        );
+      });
+    };
+
+    // 3. Log activity asynchronously using older callback pattern
+    const log = await logActivity(userId);
+    
+
+    // 4. Send response back to the client
+    res.status(200).json({
+      status: "success",
+      data: { user, welcomeMessage },
+    });
+  } catch (error) {
+    // Global catch block
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+};

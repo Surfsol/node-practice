@@ -69,7 +69,7 @@ If the path is one of those and the method is not listed for it, respond **405**
 Any other path, for any method, is **404**:
 
 ```json
-{ "error": "not found" }
+{ 1.5}
 ```
 
 Every response that has a body is JSON (`Content-Type` includes `application/json`). **204** has an empty body.

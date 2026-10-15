@@ -19,7 +19,7 @@ async function handle(req, res, url) {
   const allowedPaths = {
     "/health": ["GET"],
     "/tasks": ["POST", "GET"],
-    "/tasks/:id": ["POST", "GET"],
+    "/tasks/:id": ["PATCH", "GET", "DELETE"],
   };
   const method = req.method;
   const findPath = (pathname) => {
@@ -29,9 +29,17 @@ async function handle(req, res, url) {
     } 
     if (split.length === 2) {
       console.log("in length 2", split[1]);
-      let num = Number(split[1]);
+      let num = Number(split[1].trim());
       let tks = split[0]
-      if(tks !== "tasks" || !Number.isInteger(num)){
+      const hasInvalid=(num)=>{ // seems not working 
+        return /[^0-9]/.test(String(num))
+      }
+      let inv = hasInvalid()
+      console.log({inv, num}, typeof num)
+      if( !Number.isInteger(num) || hasInvalid()){
+        return '400'
+      }
+      if(tks !== "tasks"){
         return 'fail'
       } else {
         return `/tasks/:id`;
@@ -44,6 +52,10 @@ async function handle(req, res, url) {
   let resPath = findPath(pathname);
   console.log({resPath, method})
   try {
+    if (resPath === '400'){
+      console.log('in 400')
+      return send(res, 400, {"error": "invalid id" })
+    }
     if (!allowedPaths[resPath]) {
       return send(res, 404, { "error": "not found"  }) 
     }
