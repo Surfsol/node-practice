@@ -1,3 +1,5 @@
+import { type } from "node:os";
+
 function delay() {
   return new Promise((resolve) => {
     setTimeout(resolve, 30);
@@ -26,14 +28,18 @@ export async function listTasks() {
 
 export async function getTask(id) {
   await delay();
+  console.log('in getTask 444',{id}, typeof id)
   const found = tasks.find((task) => task.id === id);
+  console.log({found})
   return found ? { ...found } : null;
 }
 
 export async function createTask(input) {
+ 
   const id = nextId;
   await delay();
   nextId += 1;
+  console.log('in createtast', {input, nextId, id})
   const task = {
     id,
     title: input.title,
@@ -41,6 +47,7 @@ export async function createTask(input) {
     assignee: input.assignee === undefined ? null : input.assignee,
   };
   tasks.push(task);
+  console.log({task})
   return { ...task };
 }
 
