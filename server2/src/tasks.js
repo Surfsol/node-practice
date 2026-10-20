@@ -3,7 +3,10 @@ import * as store from "./store.js";
 
 export async function getTasks(res, url) {
   const status = url.searchParams.get("status");
-  const tasks = await store.listTasks();
+  console.log({status})
+  const tasksDb = await store.listTasks();
+  const tasks = [...tasksDb]
+
   console.log({ tasks });
   if (status) {
     if (status === "open" || status === "done") {
@@ -20,6 +23,7 @@ export async function getTasks(res, url) {
 }
 
 export async function getTask(res, id) {
+  console.log('in getTask', {id})
   const task = await store.getTask(id);
   if (!task) return send(res, 404, { error: "task not found" });
   send(res, 200, { task });

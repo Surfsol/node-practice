@@ -24,19 +24,21 @@ async function handle(req, res, url) {
   const method = req.method;
   const findPath = (pathname) => {
     let split = pathname.split("/").filter((item) => item != "");
+    console.log({split})
     if (split.length === 1){
       return `/${split[0]}`;
     } 
     if (split.length === 2) {
       console.log("in length 2", split[1]);
-      let num = Number(split[1].trim());
+      let num = Number(split[1]);
       let tks = split[0]
       const hasInvalid=(num)=>{ // seems not working 
+        console.log({num}, typeof num)
         return /[^0-9]/.test(String(num))
       }
-      let inv = hasInvalid()
+      let inv = hasInvalid(num)
       console.log({inv, num}, typeof num)
-      if( !Number.isInteger(num) || hasInvalid()){
+      if( !Number.isInteger(num) || inv){
         return '400'
       }
       if(tks !== "tasks"){
@@ -50,17 +52,18 @@ async function handle(req, res, url) {
     }
   };
   let resPath = findPath(pathname);
-  console.log({resPath, method})
   try {
     if (resPath === '400'){
-      console.log('in 400')
+      console.log('in 400', {resPath, method})
       return send(res, 400, {"error": "invalid id" })
     }
     if (!allowedPaths[resPath]) {
+      console.log('in 404', {resPath, method})
       return send(res, 404, { "error": "not found"  }) 
     }
 
     if(allowedPaths[resPath] && !allowedPaths[resPath].includes(method)){
+      console.log('in 405',{resPath, method})
       return send(res, 405, { error: "method not allowed" }) 
     }
 
@@ -69,8 +72,9 @@ async function handle(req, res, url) {
       console.log({ok})
       return send(res, 200, { ok });
     }
-
+    console.log({pathname})
     if (pathname === "/tasks") {
+      console.log({pathname})
       if (req.method === "GET") return getTasks(res, url);
       if (req.method === "POST") return createTask(req, res);
     }
