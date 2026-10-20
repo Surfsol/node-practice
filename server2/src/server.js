@@ -52,6 +52,7 @@ async function handle(req, res, url) {
     }
   };
   let resPath = findPath(pathname);
+  console.log({resPath})
   try {
     if (resPath === '400'){
       console.log('in 400', {resPath, method})

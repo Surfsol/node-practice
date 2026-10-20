@@ -7,8 +7,8 @@ export async function getTasks(res, url) {
   const tasksDb = await store.listTasks();
   const tasks = [...tasksDb]
 
-  console.log({ tasks });
-  if (status) {
+  if (status != null) {
+    console.log('in status777')
     if (status === "open" || status === "done") {
       for (let i = tasks.length - 1; i >= 0; i -= 1) {
         if (tasks[i].status !== status) tasks.splice(i, 1);
@@ -23,16 +23,17 @@ export async function getTasks(res, url) {
 }
 
 export async function getTask(res, id) {
-  console.log('in getTask', {id})
-  const task = await store.getTask(id);
+  let numId = Number(id)
+  if (numId <= 0 || id[0] === '0'){
+    return send(res, 400, { error: "invalid id" });
+  } 
+  const task = await store.getTask(numId);
   if (!task) return send(res, 404, { error: "task not found" });
   send(res, 200, { task });
 }
 
 export async function createTask(req, res) {
   
-  const body = req.body
-  console.log('in post task', body)
   try {
     const body = await readJson(req);
     console.log({body})
@@ -44,7 +45,8 @@ export async function createTask(req, res) {
     assignee: body.assignee,
     status: body.status,
   });
-  send(res, 200, { task });
+  console.log({task})
+  send(res, 201, { task });
 }
 
 export async function patchTask(req, res, id) {
