@@ -1,11 +1,12 @@
 export function send(res, status, body) {
-  let payload = JSON.stringify(body);
-  console.log({payload, body})
-  res.writeHead(status, {
-    "content-type": "application/json; charset=utf-8",
-  });
-  res.end(payload);
-  //console.log({res})
+  let payload 
+  if (body){
+    payload = JSON.stringify(body);
+    res.writeHead(status, {
+      "content-type": "application/json; charset=utf-8",
+    });
+    res.end(payload);
+  }
 }
 
 export function readJson(req) {

@@ -89,6 +89,7 @@ describe("task board", { concurrency: 1 }, () => {
     assert.equal(filtered.status, 200);
     assert.deepEqual(filtered.json, { tasks: [seed[0]] });
     const all = await api("GET", "/tasks");
+    console.log({seed}, all.json)
     assert.deepEqual(all.json, { tasks: seed });
   });
 
