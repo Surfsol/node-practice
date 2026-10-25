@@ -50,9 +50,12 @@ export async function createTask(input) {
 
 export async function updateTask(id, patch) {
   await delay();
+  console.log({tasks})
   const index = tasks.findIndex((task) => task.id === id);
+  console.log({index})
   if (index === -1) return null;
   tasks[index] = { ...tasks[index], ...patch };
+  console.log('222222222222',{tasks})
   return { ...tasks[index] };
 }
 

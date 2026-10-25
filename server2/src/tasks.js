@@ -44,7 +44,7 @@ export async function createTask(req, res) {
           title = body.title ? body.title.trim() : "";
         }
       }
-
+      console.log({ title, body });
       if (
         !title ||
         title === "" ||
@@ -65,7 +65,7 @@ export async function createTask(req, res) {
       if (assignee === "reject") {
         return send(res, 400, { error: "invalid assignee" });
       }
-
+      console.log({ assignee, title });
       let task;
       if (assignee) {
         task = await store.createTask({
@@ -91,15 +91,53 @@ export async function createTask(req, res) {
 }
 
 export async function patchTask(req, res, id) {
+  let body;
+  let allowed = {};
   try {
-    const body = await readJson(req);
+    body = await readJson(req);
+    if (body["assignee"]) {
+      console.log("innnntrim");
+      let trimmed = body["assignee"].trim();
+      if (trimmed === "") trimmed = null;
+      body["assignee"] = trimmed;
+    }
+    const fields = {
+      title: ["string"],
+      status: ["open", "done"],
+      assignee: ["string", null],
+    };
+
+    Object.entries(body).map((item) => {
+      if (fields[item[0]] && item[0] === "status") {
+        if (fields["status"].includes(item[1])) {
+          allowed[item[0]] = item[1];
+        } else {
+          return send(res, 400, { error: "invalid status" })
+        }
+      } else if (fields[item[0]] && fields[item[0]].includes(typeof item[1])) {
+        let trimmed = item[1].trim()
+        if (trimmed === ''){
+          return send(res, 400,  { error: "invalid title" })
+        }
+        allowed[item[0]] = trimmed;
+      }
+    });
+    console.log({ allowed });
+    if (Object.keys(allowed).length === 0) {
+      return send(res, 400, { error: "nothing to update" });
+    }
+    console.log("yyyyyyyyy", { allowed, body });
   } catch (err) {
     return send(res, 400, { error: "invalid json" });
   }
   try {
     const existing = await store.getTask(Number(id));
+    console.log({ existing });
+    console.log({ allowed });
     if (!existing) return send(res, 404, { error: "task not found" });
-    const task = { ...existing, ...body };
+    const updatedTask = { ...existing, ...allowed };
+    const task = await store.updateTask(Number(id), updatedTask);
+    console.log({ task });
     send(res, 200, { task });
   } catch (err) {
     return send(res, 500, { error: "invalid json" });
