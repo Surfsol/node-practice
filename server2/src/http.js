@@ -15,7 +15,9 @@ export function readJson(req) {
     const chunks = [];
     req.on("data", (chunk) => chunks.push(chunk));
     req.on("end", () => {
+      console.log({chunks})
       const raw = Buffer.concat(chunks).toString("utf8");
+      console.log({raw})
       if (raw.trim() === "") {
         reject(Object.assign(new Error("invalid json"), { code: "INVALID_JSON" }));
         return;
