@@ -95,8 +95,21 @@ export async function patchTask(req, res, id) {
   let allowed = {};
   try {
     body = await readJson(req);
+    console.log('stringifyyyy',JSON.stringify(body)[0])
+    if(JSON.stringify(body)[0] != '{'){
+      return send(res, 400, { error: "invalid body" })
+    }
+    if (Object.keys(body).length === 0){
+      return send(res, 404, { error: "task not found" })
+    }
+   
     if (body["assignee"]) {
-      console.log("innnntrim");
+      console.log("innnntrim", typeof body["assignee"] );
+      const type = typeof body["assignee"] 
+      
+      if (type === 'number'){
+        return send(res, 400,  { error: "invalid assignee" })
+      }
       let trimmed = body["assignee"].trim();
       if (trimmed === "") trimmed = null;
       body["assignee"] = trimmed;
