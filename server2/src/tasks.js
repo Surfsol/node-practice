@@ -95,11 +95,29 @@ export async function patchTask(req, res, id) {
   let allowed = {};
   try {
     body = await readJson(req);
-    if (body["assignee"]) {
-      console.log("innnntrim");
+    console.log('stringifyyyy',JSON.stringify(body)[0])
+    if(JSON.stringify(body)[0] != '{'){
+      return send(res, 400, { error: "invalid body" })
+    }
+    if (Object.keys(body).length === 0){
+      return send(res, 404, { error: "task not found" })
+    }
+    console.log('JSON.stringify(body)[0]llll', JSON.stringify(body)[0]['allowed'] )
+    let isNull = false
+    if (JSON.stringify(body)[0]['allowed'] == undefined){
+      isNull = true
+    }
+    if (body["assignee"] || isNull) {
+      console.log("innnntrim", typeof body["assignee"] );
+      const type = typeof body["assignee"] 
+      
+      if (type === 'number'){
+        return send(res, 400,  { error: "invalid assignee" })
+      }
       let trimmed = body["assignee"].trim();
       if (trimmed === "") trimmed = null;
       body["assignee"] = trimmed;
+      if (isNull) body["assignee"] = null
     }
     const fields = {
       title: ["string"],
@@ -124,7 +142,7 @@ export async function patchTask(req, res, id) {
     });
     console.log({ allowed });
     if (Object.keys(allowed).length === 0) {
-      return send(res, 400, { error: "nothing to update" });
+      return send(res, 200, { error: "nothing to update" });
     }
     console.log("yyyyyyyyy", { allowed, body });
   } catch (err) {
