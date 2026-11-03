@@ -104,29 +104,28 @@ export async function patchTask(req, res, id) {
     if(JSON.stringify(body)[0] != '{'){
       return send(res, 400, { error: "invalid body" })
     }
-    // if (Object.keys(body).length === 0){
-    //   return send(res, 404, { error: "task not found" })
-    // }
+    
     if(JSON.stringify(body) === '{}'){
       return send(res, 400, { error: "nothing to update" })
     }
-    // if(!Object.keys(fields).includes(Object.keys(body))){
-    //   return send(res, 400, { error: "nothing to update" })
-    // }
-    //console.log('JSON.stringify(body)[0]llll', JSON.stringify(body)[0]['allowed'] )
+    let updateKeys = Object.keys(body)
+    let isUnknown = true
+    for (let i=0; i< updateKeys.length; i++){
+      if (Object.keys(fields).includes(updateKeys[i])){
+        isUnknown = false 
+      }
+    }
+    if (isUnknown) send(res, 400, { error: "nothing to update" })
     
-    // if (JSON.stringify(body)[0]['allowed'] == undefined){
-    //   isNull = true
-    // }
+
     let isNullAssignee 
     console.log('asssignnee 1', {body})
     if(Object.keys(body).includes('assignee')){
       if (body["assignee"] === null){
         isNullAssignee = true
       } 
-      console.log('inside null assignee', {isNullAssignee})
     } 
-    console.log('asssignnee 2', isNullAssignee)
+ 
     if (body["assignee"] || isNullAssignee) {
       console.log("innnntrim", typeof body["assignee"] );
       const type = typeof body["assignee"] || typeof body["Updated"]
