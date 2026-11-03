@@ -93,39 +93,71 @@ export async function createTask(req, res) {
 export async function patchTask(req, res, id) {
   let body;
   let allowed = {};
+  const fields = {
+    title: ["string"],
+    status: ["open", "done"],
+    assignee: ["string", null],
+  };
   try {
     body = await readJson(req);
-    console.log('stringifyyyy',JSON.stringify(body)[0])
+    console.log('stringifyyyy',JSON.stringify(body))
     if(JSON.stringify(body)[0] != '{'){
       return send(res, 400, { error: "invalid body" })
     }
-    if (Object.keys(body).length === 0){
-      return send(res, 404, { error: "task not found" })
+    // if (Object.keys(body).length === 0){
+    //   return send(res, 404, { error: "task not found" })
+    // }
+    if(JSON.stringify(body) === '{}'){
+      return send(res, 400, { error: "nothing to update" })
     }
-    console.log('JSON.stringify(body)[0]llll', JSON.stringify(body)[0]['allowed'] )
-    let isNull = false
-    if (JSON.stringify(body)[0]['allowed'] == undefined){
-      isNull = true
-    }
-    if (body["assignee"] || isNull) {
+    // if(!Object.keys(fields).includes(Object.keys(body))){
+    //   return send(res, 400, { error: "nothing to update" })
+    // }
+    //console.log('JSON.stringify(body)[0]llll', JSON.stringify(body)[0]['allowed'] )
+    
+    // if (JSON.stringify(body)[0]['allowed'] == undefined){
+    //   isNull = true
+    // }
+    let isNullAssignee 
+    console.log('asssignnee 1', {body})
+    if(Object.keys(body).includes('assignee')){
+      if (body["assignee"] === null){
+        isNullAssignee = true
+      } 
+      console.log('inside null assignee', {isNullAssignee})
+    } 
+    console.log('asssignnee 2', isNullAssignee)
+    if (body["assignee"] || isNullAssignee) {
       console.log("innnntrim", typeof body["assignee"] );
-      const type = typeof body["assignee"] 
+      const type = typeof body["assignee"] || typeof body["Updated"]
       
       if (type === 'number'){
         return send(res, 400,  { error: "invalid assignee" })
       }
-      let trimmed = body["assignee"].trim();
-      if (trimmed === "") trimmed = null;
-      body["assignee"] = trimmed;
-      if (isNull) body["assignee"] = null
+      
+      let trimmed 
+      if (isNullAssignee){
+        body["assignee"] = null
+      }
+      if(body["assignee"]){
+        trimmed = body["assignee"].trim()
+        console.log('assignee', {trimmed})
+        if (trimmed === ""){
+          trimmed = null;
+          isNullAssignee = true
+        } 
+        body["assignee"] = trimmed;
+      } 
+      if (body["Updated"]){
+        trimmed = body["Updated"].trim()
+        if (trimmed === "") trimmed = null;
+        body["Updated"] = trimmed;
+      }
     }
-    const fields = {
-      title: ["string"],
-      status: ["open", "done"],
-      assignee: ["string", null],
-    };
-
+    
+    console.log({fields})
     Object.entries(body).map((item) => {
+      console.log({item})
       if (fields[item[0]] && item[0] === "status") {
         if (fields["status"].includes(item[1])) {
           allowed[item[0]] = item[1];
@@ -139,9 +171,17 @@ export async function patchTask(req, res, id) {
         }
         allowed[item[0]] = trimmed;
       }
+      // title
+      if(item[0] == "title"){
+        let trimmed = item[1].trim()
+        allowed[item[0]] = trimmed
+      }
     });
-    console.log({ allowed });
-    if (Object.keys(allowed).length === 0) {
+    console.log({ allowed, isNullAssignee });
+    if(isNullAssignee){
+      allowed['assignee'] = null
+    } 
+    if (Object.keys(allowed).length === 0 && !isNull) {
       return send(res, 200, { error: "nothing to update" });
     }
     console.log("yyyyyyyyy", { allowed, body });
