@@ -189,9 +189,13 @@ export async function patchTask(req, res, id) {
   }
   try {
     const existing = await store.getTask(Number(id));
-    console.log({ existing });
-    console.log({ allowed });
     if (!existing) return send(res, 404, { error: "task not found" });
+
+
+
+
+
+    
     const updatedTask = { ...existing, ...allowed };
     const task = await store.updateTask(Number(id), updatedTask);
     console.log({ task });
