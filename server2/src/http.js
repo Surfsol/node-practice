@@ -2,7 +2,7 @@ export function send(res, status, body) {
   let payload 
   if (body){
     payload = JSON.stringify(body);
-    console.log('send', {payload}, status)
+    //console.log('send', {payload}, status)
     res.writeHead(status, {
       "content-type": "application/json; charset=utf-8",
     });
