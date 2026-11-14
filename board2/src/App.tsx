@@ -1,40 +1,44 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-import HealthButton from './components/HealthButton'
-import ListTasks from './components/ListTasks'
+import { useState } from "react";
+import heroImg from "./assets/hero.png";
+import reactLogo from "./assets/react.svg";
+import viteLogo from "./assets/vite.svg";
+import "./App.css";
+import HealthButton from "./components/HealthButton";
+import ListTasks from "./components/ListTasks";
+import TaskLookUp from "./components/TaskLookUp";
+import CreateTask from "./components/CreateTask";
 
 function App() {
-  
-
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <section id='center'>
+        <div className='hero'>
+          <img src={heroImg} className='base' width='170' height='179' alt='' />
+          <img src={reactLogo} className='framework' alt='React logo' />
+          <img src={viteLogo} className='vite' alt='Vite logo' />
+        </div>
+        <div></div>
+        <HealthButton />
+      </section>
+
+      <div className='ticks'></div>
+
+      <section>
+        <div>
+          <ListTasks />
         </div>
         <div>
-          
+          <TaskLookUp />
         </div>
-        <HealthButton/>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <ListTasks/>
+        <div>
+          <CreateTask />
         </div>
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <div className='ticks'></div>
+      <section id='spacer'></section>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

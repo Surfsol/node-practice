@@ -23,10 +23,28 @@ export async function listTasks(status = null) {
     if (!res.ok) {
       return resFail(res);
     }
-    const body = await res.json()
-    return body.tasks
+    const body = await res.json();
+    return body.tasks;
   } catch (err) {
-    const {status, error} = err as {status: number, error: string}
+    const { status, error } = err as { status: number; error: string };
     throw Object.assign(new Error(error), { status: status });
+  }
+}
+
+export async function createNewTask(data: any) {
+  try {
+    const res = await fetch("/api/tasks", {
+      method: "post",
+      headers: { "content-type": "application/Json" },
+      body: data,
+    });
+    if (!res.ok) {
+      return;
+    }
+    const body = await res.json();
+    console.log({body})
+    return body;
+  } catch (err) {
+    return err;
   }
 }

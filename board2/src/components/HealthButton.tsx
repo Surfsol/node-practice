@@ -2,7 +2,6 @@ import { useState } from "react";
 
 const HealthButton = () => {
   const [health, setHealth] = useState<string | null>();
-  console.log({health})
 
   const handleHealth = async () => {
     try {
