@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f3efe6;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --card: #fffdf8;
+  --line: #e7e0d4;
+  --accent: #0f5c56;
+  --accent-ink: #f7fffd;
+  --open: #166534;
+  --open-bg: #dcfce7;
+  --done: #44403c;
+  --done-bg: #e7e5e4;
+  --danger: #9f1239;
+  --danger-bg: #ffe4e6;
+  --shadow: 0 1px 2px rgba(28, 25, 23, 0.06);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1917;
+    --ink: #f5f5f4;
+    --muted: #a8a29e;
+    --card: #292524;
+    --line: #44403c;
+    --accent: #2dd4bf;
+    --accent-ink: #042f2e;
+    --open: #bbf7d0;
+    --open-bg: #14532d;
+    --done: #e7e5e4;
+    --done-bg: #44403c;
+    --danger: #fecdd3;
+    --danger-bg: #4c0519;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

@@ -40,6 +40,7 @@ const CreateTask = () => {
     if (result.task){
       const successStr = `Added ${result.task.title}`
       setDisplayModal({success: true, message: successStr})
+      form.reset()
     } else if(result.error){
       setDisplayModal({success: false, message: `Error ${result.error}`})
     } else {

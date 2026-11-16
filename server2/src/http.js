@@ -1,12 +1,11 @@
 export function send(res, status, body) {
   let payload 
   if (body){
-    payload = JSON.stringify(body);
-    //console.log('send', {payload}, status)
+    payload = JSON.stringify(body); // Stringify to send
     res.writeHead(status, {
       "content-type": "application/json; charset=utf-8",
     });
-    res.end(payload);
+    res.end(payload); 
   }
 }
 
