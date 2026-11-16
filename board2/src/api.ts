@@ -45,6 +45,7 @@ export async function createNewTask(data: any) {
     console.log({body})
     return body;
   } catch (err) {
-    return err;
+    const message = err instanceof Error ? err.message : 'network error';
+    return message;
   }
 }

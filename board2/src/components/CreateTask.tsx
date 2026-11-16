@@ -1,10 +1,25 @@
 import type { TaskProps } from "../types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createNewTask } from "../api";
+import ModalResult from "./ModalResult";
+
+interface ModalProps {
+  success: boolean;
+  message: string
+}
 
 const CreateTask = () => {
   const [incomplete, setIncomplete] = useState<boolean>(false);
   const [wrongFormat, setWrongFormat] = useState<boolean>(false);
+  const [displayModal, setDisplayModal] = useState<ModalProps | null>()
+
+  useEffect(()=>{
+    if(displayModal){
+      setTimeout(()=>{
+        setDisplayModal(null)
+      }, 5000)
+    }
+  },[displayModal])
 
   const handleCreate = async(e) => {
     e.preventDefault();
@@ -19,21 +34,25 @@ const CreateTask = () => {
         setIncomplete(true)
       return;
     }
-    // if (typeof assignee !== 'string' || typeof status !== 'string' || typeof type !== 'string') {
-    //   setIncomplete(true)
-    //   return;
-    // }
-    console.log('make objeeeee')
     const data = {assignee, status, title}
     const dataStr = JSON.stringify(data)
-    console.log({data})
     const result = await createNewTask(dataStr)
+    if (result.task){
+      const successStr = `Added ${result.task.title}`
+      setDisplayModal({success: true, message: successStr})
+      form.reset()
+    } else if(result.error){
+      setDisplayModal({success: false, message: `Error ${result.error}`})
+    } else {
+      setDisplayModal({success: false, message: result})
+    }
   };
   return (
     <>
       <h3>Create Task</h3>
       {incomplete && <p>All fields must be completed</p>}
       {wrongFormat && <p>All fields must be text only</p>}
+      {displayModal && <ModalResult {...displayModal} />}
       <form onSubmit={handleCreate}>
         <label>
           Assignee
