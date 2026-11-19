@@ -1,3 +1,4 @@
+import csv
 import io
 import json
 from pathlib import Path
@@ -78,6 +79,44 @@ def merge_tables(left: pd.DataFrame, right: pd.DataFrame, keys: list[str], how: 
     left = left.rename(columns={"source_file": "source_file_left"})
     right = right.rename(columns={"source_file": "source_file_right"})
     return left.merge(right, on=keys, how=how)
+
+
+def stdlib_shape(path: Path) -> tuple[int, int]:
+    """Row and column counts without pandas. Column count includes source_file."""
+    suffix = path.suffix.lower()
+    if suffix == ".csv":
+        with path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.reader(handle))
+        if not rows:
+            return 0, 1
+        return len(rows) - 1, len(rows[0]) + 1
+    if suffix == ".jsonl":
+        objects = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            objects.append(json.loads(stripped))
+        keys = set()
+        for obj in objects:
+            if isinstance(obj, dict):
+                keys.update(obj)
+        return len(objects), len(keys) + 1
+    if suffix == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            keys = set()
+            for obj in data:
+                if isinstance(obj, dict):
+                    keys.update(obj)
+            return len(data), len(keys) + 1
+        if isinstance(data, dict):
+            return 1, len(data) + 1
+        raise ValueError("JSON must be a list of objects or one object")
+    if suffix == ".log":
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        return len(lines), 3
+    raise ValueError(f"unsupported type {suffix}")
 
 
 def to_xlsx_bytes(df: pd.DataFrame) -> bytes:
@@ -167,7 +206,21 @@ def main():
         st.session_state.view_name = names[0]
     selected = st.selectbox("Table", names, key="view_name")
     current = tables[selected]
-    st.write(f"{len(current)} rows")
+    pandas_shape = (len(current), len(current.columns))
+    source = Path(st.session_state.folder_path) / selected
+    if source.is_file():
+        try:
+            stdlib = stdlib_shape(source)
+        except Exception as exc:
+            st.write(f"pandas   {pandas_shape[0]} rows, {pandas_shape[1]} columns")
+            st.error(f"stdlib count failed: {exc}")
+        else:
+            st.write(f"pandas   {pandas_shape[0]} rows, {pandas_shape[1]} columns")
+            st.write(f"stdlib   {stdlib[0]} rows, {stdlib[1]} columns")
+            st.write("match" if pandas_shape == stdlib else "differ")
+    else:
+        st.write(f"{pandas_shape[0]} rows, {pandas_shape[1]} columns")
+        st.caption("Merged in the app. No second count.")
     st.dataframe(current)
     st.download_button(
         "Download xlsx",
