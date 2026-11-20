@@ -130,6 +130,7 @@ def init_state():
     st.session_state.setdefault("skipped", [])
     st.session_state.setdefault("errors", [])
     st.session_state.setdefault("folder_path", "")
+    st.session_state.setdefault("theories", [])
 
 
 def pick_folder() -> str:
@@ -164,6 +165,24 @@ def store_loaded(folder: str):
     st.rerun()
 
 
+def render_investigation():
+    st.text_area("Customer issue", key="customer_issue")
+    if st.button("Add theory"):
+        st.session_state.theories.append({})
+        st.rerun()
+    resolved = []
+    for i in range(len(st.session_state.theories)):
+        st.text_area(f"Theory {i + 1}", key=f"theory_{i}")
+        st.text_area("Evidence", key=f"evidence_{i}")
+        if st.checkbox("This evidence fixes the issue", key=f"fixes_{i}"):
+            resolved.append(i + 1)
+    if resolved:
+        names = ", ".join(f"Theory {n}" for n in resolved)
+        st.success(f"Issue resolved by {names}")
+    elif st.session_state.theories:
+        st.info("Issue open. Add another theory if this evidence does not fix it.")
+
+
 def main():
     st.set_page_config(page_title="Evidence table viewer", layout="wide")
     init_state()
@@ -193,6 +212,8 @@ def main():
             st.caption("Errors")
             for message in st.session_state.errors:
                 st.error(message)
+
+    render_investigation()
 
     tables = st.session_state.tables
     if not tables:
